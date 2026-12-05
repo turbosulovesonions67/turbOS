@@ -34,6 +34,46 @@ static void boot_wait(unsigned int ticks)
         __asm__ volatile("hlt");
 }
 
+static int boot_stage = 0;
+
+static void boot_splash(int percent)
+{
+    int w, h;
+    int bar_w = 260;
+    int bar_h = 5;
+    int bar_x, bar_y;
+
+    if(!gfx_ready())
+        return;
+
+    if(percent < 0) percent = 0;
+    if(percent > 100) percent = 100;
+
+    w = gfx_width();
+    h = gfx_height();
+
+    bar_x = (w - bar_w) / 2;
+    bar_y = h / 2 + 22;
+
+    gfx_fill_rect(0, 0, w, h, GFX_RGB(0, 0, 0));
+
+    gfx_draw_text(
+        (w - gfx_text_width("turbOS")) / 2,
+        h / 2 - 24,
+        "turbOS",
+        GFX_RGB(255, 255, 255));
+
+    gfx_fill_rect(
+        bar_x, bar_y, bar_w, bar_h,
+        GFX_RGB(55, 55, 55));
+
+    gfx_fill_rect(
+        bar_x, bar_y, bar_w * percent / 100, bar_h,
+        GFX_RGB(255, 255, 255));
+
+    gfx_present(0, 0, w, h);
+}
+
 static void boot_status(const char *text, int ok)
 {
     vga_print(
@@ -49,31 +89,29 @@ static void boot_status(const char *text, int ok)
         ok ? 0x0A : 0x0C);
 
     boot_line++;
+
+    if(boot_stage < 10)
+        boot_stage++;
+
+    boot_splash(boot_stage * 9);
 }
 
 static void boot_screen(void)
 {
+    boot_line = 7;
+    boot_stage = 0;
+
+    if(gfx_ready())
+    {
+        boot_splash(0);
+        return;
+    }
+
     vga_clear(0x00);
 
-    vga_print(
-        "turbOS",
-        2,
-        3,
-        0x0A);
-
-    vga_print(
-        "TASK-32bit operating system",
-        3,
-        3,
-        0x07);
-
-    vga_print(
-        "Initializing system...",
-        5,
-        3,
-        0x0F);
-
-    boot_line = 7;
+    vga_print("turbOS", 2, 3, 0x0A);
+    vga_print("TASK-32bit operating system", 3, 3, 0x07);
+    vga_print("Initializing system...", 5, 3, 0x0F);
 }
 
 static void kernel_panic_disk(void)
@@ -355,6 +393,16 @@ void kernel_main(unsigned int multiboot_magic,
     fm_dir = vfs_get_root();
     fm_index = 0;
     fm_scroll = 0;
+
+    if(gfx_ready())
+    {
+        boot_splash(100);
+        boot_wait(20);
+        gfx_fill_rect(
+            0, 0, gfx_width(), gfx_height(),
+            GFX_RGB(0, 0, 0));
+        gfx_present(0, 0, gfx_width(), gfx_height());
+    }
 
     vga_print(
         "Starting turbOS...",
