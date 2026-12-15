@@ -1,6 +1,6 @@
 #ifndef TURBOS_VERSION_H
 #define TURBOS_VERSION_H
 
-#define TURBOS_VERSION "0.3.6"
+#define TURBOS_VERSION "0.3.7"
 
 #endif

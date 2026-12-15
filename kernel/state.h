@@ -9,6 +9,7 @@
 #define SCREEN_PONG 2
 #define SCREEN_TERMINAL 3
 #define SCREEN_FILEMANAGER 4
+#define SCREEN_IDE 5
 
 #define MAX_LINES 512
 #define MAX_COLS 80

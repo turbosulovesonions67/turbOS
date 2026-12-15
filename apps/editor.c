@@ -161,6 +161,17 @@ void editor_save(void)
         terminal_print("Save failed.");
 }
 
+static int is_tix(const char *name)
+{
+    int n = 0;
+
+    while(name[n])
+        n++;
+
+    return n > 4 && name[n - 4] == '.' && name[n - 3] == 't' &&
+           name[n - 2] == 'i' && name[n - 1] == 'x';
+}
+
 void editor_open_file(vfs_node_t *file)
 {
     unsigned int i;
@@ -204,6 +215,9 @@ void editor_open_file(vfs_node_t *file)
     current_screen = SCREEN_EDITOR;
 
     draw_editor();
+
+    if(is_tix(file->name))
+        current_screen = SCREEN_IDE;
 }
 
 void handle_editor_key(int key)
@@ -440,7 +454,7 @@ static int in_box(int mx, int my, int x, int y, int w, int h)
     return mx >= x && my >= y && mx < x + w && my < y + h;
 }
 
-static void editor_draw(int x, int y, int w, int h)
+void editor_draw(int x, int y, int w, int h)
 {
     char num[12];
     char status[64];
@@ -532,7 +546,7 @@ static void editor_draw(int x, int y, int w, int h)
                   y + h - ED_FOOT_H + 5, "Ctrl+S Save", ED_DIM);
 }
 
-static void editor_mouse(int x, int y, int w, int h, int mx, int my)
+void editor_mouse(int x, int y, int w, int h, int mx, int my)
 {
     int top = y + ED_TOOL_H;
     int track = h - ED_TOOL_H - ED_FOOT_H;

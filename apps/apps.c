@@ -2,6 +2,7 @@
 #include "apps/terminal.h"
 #include "apps/filemanager.h"
 #include "apps/editor.h"
+#include "apps/ide.h"
 #include "apps/pong.h"
 #include "apps/saver.h"
 #include "gui/gfx.h"
@@ -10,6 +11,7 @@ const app_t *const app_table[APP_COUNT] =
     &terminal_app,
     &file_manager_app,
     &editor_app,
+    &ide_app,
     &pong_app,
     &saver_app
 };
