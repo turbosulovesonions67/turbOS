@@ -1271,7 +1271,7 @@ static const uint32_t term_palette[9] =
     GFX_RGB(255, 255, 255)
 };
 
-static void term_line(int x, int y, const char *s, int plen, int cols)
+void term_line(int x, int y, const char *s, int plen, int cols)
 {
     uint32_t fg = TM_TEXT;
     int col = 0;
@@ -1393,6 +1393,33 @@ static void terminal_mouse(int x, int y, int w, int h, int mx, int my)
         if(terminal_scroll < 0)
             terminal_scroll = 0;
     }
+}
+
+void terminal_exec(const char *command)
+{
+    char saved[80];
+    int saved_pos = terminal_pos;
+    int i;
+
+    for(i = 0; terminal_input[i]; i++)
+        saved[i] = terminal_input[i];
+
+    saved[i] = 0;
+
+    for(i = 0; command[i] && i < 79; i++)
+        terminal_input[i] = command[i];
+
+    terminal_input[i] = 0;
+    terminal_pos = i;
+    terminal_add_command();
+    execute_command();
+
+    for(i = 0; saved[i]; i++)
+        terminal_input[i] = saved[i];
+
+    terminal_input[i] = 0;
+    terminal_pos = saved_pos;
+    terminal_scroll = 0;
 }
 
 void handle_terminal_key(int key)

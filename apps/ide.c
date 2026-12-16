@@ -1,10 +1,21 @@
 #include "apps/ide.h"
 #include "apps/editor.h"
+#include "apps/terminal.h"
+#include "fs/vfs.h"
 #include "gui/gfx.h"
 #include "kernel/state.h"
 
 #define IDE_PURPLE GFX_RGB(124, 58, 237)
 #define IDE_TEXT GFX_RGB(20, 20, 20)
+#define IDE_BTN GFX_RGB(225, 225, 225)
+#define IDE_EDGE GFX_RGB(210, 210, 210)
+#define IDE_CON_BG GFX_RGB(24, 24, 24)
+#define IDE_CON_DIM GFX_RGB(140, 140, 140)
+#define IDE_CON_H 124
+#define IDE_BTN_W 80
+#define IDE_BTN_H 26
+
+static char ide_tex[32];
 
 static void ide_line(int x, int y, int s, int x0, int y0, int x1, int y1)
 {
@@ -28,11 +39,86 @@ static void ide_icon(int x, int y, int s)
     app_icon_box(x, y, s, 17, 20, 3, 2, APP_WHITE);
 }
 
+static void ide_button(int x, int y, const char *label, uint32_t fill, uint32_t ink)
+{
+    gfx_fill_rect(x, y, IDE_BTN_W, IDE_BTN_H, fill);
+    gfx_rect_outline(x, y, IDE_BTN_W, IDE_BTN_H, IDE_EDGE);
+    gfx_draw_text(x + (IDE_BTN_W - gfx_text_width(label)) / 2, y + 5, label, ink);
+}
+
+static void ide_console(int x, int y, int w)
+{
+    int rows = (IDE_CON_H - 28) / 18;
+    int first = output_lines > rows ? output_lines - rows : 0;
+    int i;
+
+    gfx_fill_rect(x, y, w, IDE_CON_H, IDE_CON_BG);
+    gfx_draw_text(x + 12, y + 6, "Output", IDE_CON_DIM);
+
+    for(i = first; i < output_lines; i++)
+        term_line(x + 12, y + 28 + (i - first) * 18, terminal_output[i], 0, (w - 24) / 8);
+}
+
+static void ide_exec(const char *verb, const char *name)
+{
+    char command[80];
+    int i = 0;
+    int j = 0;
+
+    while(verb[j])
+        command[i++] = verb[j++];
+
+    for(j = 0; name[j] && i < 79; j++)
+        command[i++] = name[j];
+
+    command[i] = 0;
+    terminal_exec(command);
+}
+
+static int ide_build(void)
+{
+    int n = 0;
+
+    if(!editor_file || !editor_is_tix(editor_file->name))
+    {
+        terminal_print("ide: open a .tix file first");
+        return 0;
+    }
+
+    for(; editor_file->name[n]; n++)
+        ide_tex[n] = editor_file->name[n];
+
+    ide_tex[n] = 0;
+    ide_tex[n - 2] = 'e';
+    editor_save();
+    fm_dir = editor_file->parent;
+    ide_exec("turbix -c ", editor_file->name);
+    return vfs_find(fm_dir, ide_tex) != 0;
+}
+
 static void ide_draw(int x, int y, int w, int h)
 {
-    editor_draw(x, y, w, h);
+    editor_draw(x, y, w, h - IDE_CON_H);
+    ide_button(x + 280, y + 6, "Build", IDE_BTN, IDE_TEXT);
+    ide_button(x + 368, y + 6, "Run", IDE_PURPLE, APP_WHITE);
     gfx_draw_text(x + w - 138, y + 11, "Turbix IDE", IDE_TEXT);
     ide_icon(x + w - 40, y + 5, 28);
+    ide_console(x, y + h - IDE_CON_H, w);
+}
+
+static void ide_mouse(int x, int y, int w, int h, int mx, int my)
+{
+    int row = my >= y + 6 && my < y + 6 + IDE_BTN_H;
+
+    if(my >= y + h - IDE_CON_H)
+        return;
+
+    if(row && mx >= x + 280 && mx < x + 280 + IDE_BTN_W)
+        ide_build();
+    else if(row && mx >= x + 368 && mx < x + 368 + IDE_BTN_W && ide_build())
+        ide_exec("run ", ide_tex);
+    else if(!row || mx < x + 280 || mx >= x + 368 + IDE_BTN_W)
+        editor_mouse(x, y, w, h - IDE_CON_H, mx, my);
 }
 
 static void ide_key(int key)
@@ -45,7 +131,7 @@ static void ide_key(int key)
 const app_t ide_app =
 {
     SCREEN_IDE, "Turbix IDE", "Turbix",
-    ide_draw, editor_mouse,
+    ide_draw, ide_mouse,
     ide_key, ide_icon,
     0, 0, APP_TICK_VISIBLE,
     0, 0

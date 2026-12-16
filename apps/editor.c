@@ -161,7 +161,7 @@ void editor_save(void)
         terminal_print("Save failed.");
 }
 
-static int is_tix(const char *name)
+int editor_is_tix(const char *name)
 {
     int n = 0;
 
@@ -216,7 +216,7 @@ void editor_open_file(vfs_node_t *file)
 
     draw_editor();
 
-    if(is_tix(file->name))
+    if(editor_is_tix(file->name))
         current_screen = SCREEN_IDE;
 }
 
