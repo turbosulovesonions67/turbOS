@@ -4,6 +4,7 @@
 #include "apps/editor.h"
 #include "apps/ide.h"
 #include "apps/pong.h"
+#include "apps/program.h"
 #include "apps/saver.h"
 #include "gui/gfx.h"
 const app_t *const app_table[APP_COUNT] =
@@ -13,6 +14,7 @@ const app_t *const app_table[APP_COUNT] =
     &editor_app,
     &ide_app,
     &pong_app,
+    &program_app,
     &saver_app
 };
 const app_t *app_by_screen(int screen)

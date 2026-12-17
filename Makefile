@@ -27,6 +27,7 @@ C_SRC = \
 	apps/saver.c \
 	apps/editor.c \
 	apps/ide.c \
+	apps/program.c \
 	apps/terminal.c \
 	apps/filemanager.c \
 	apps/pong.c \
