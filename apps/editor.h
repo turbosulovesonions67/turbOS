@@ -13,6 +13,7 @@ void handle_editor_key(int key);
 void editor_draw(int x, int y, int w, int h);
 void editor_mouse(int x, int y, int w, int h, int mx, int my);
 
+extern uint32_t (*editor_color)(const char *line, int col);
 extern const app_t editor_app;
 
 #endif

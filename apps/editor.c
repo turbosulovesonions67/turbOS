@@ -418,6 +418,8 @@ void handle_editor_key(int key)
 #define ED_BTN_W 80
 #define ED_BTN_H 26
 
+uint32_t (*editor_color)(const char *line, int col);
+
 static void number_text(int value, char *out)
 {
     char tmp[12];
@@ -506,7 +508,8 @@ void editor_draw(int x, int y, int w, int h)
                 break;
 
             if(editor_lines[line][col] != ' ')
-                gfx_draw_char(tx + c * 8, ry + 1, editor_lines[line][col], ED_TEXT);
+                gfx_draw_char(tx + c * 8, ry + 1, editor_lines[line][col],
+                              editor_color ? editor_color(editor_lines[line], col) : ED_TEXT);
         }
     }
 

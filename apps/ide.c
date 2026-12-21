@@ -7,6 +7,8 @@
 
 #define IDE_PURPLE GFX_RGB(124, 58, 237)
 #define IDE_TEXT GFX_RGB(20, 20, 20)
+#define IDE_STR GFX_RGB(22, 128, 60)
+#define IDE_NUM GFX_RGB(200, 100, 0)
 #define IDE_BTN GFX_RGB(225, 225, 225)
 #define IDE_EDGE GFX_RGB(210, 210, 210)
 #define IDE_CON_BG GFX_RGB(24, 24, 24)
@@ -96,28 +98,118 @@ static int ide_build(void)
     return vfs_find(fm_dir, ide_tex) != 0;
 }
 
+static int is_letter(char c)
+{
+    return c >= 'a' && c <= 'z';
+}
+
+static int word_is(const char *p, int n, const char *w)
+{
+    int i = 0;
+
+    while(i < n && w[i] && p[i] == w[i])
+        i++;
+
+    return i == n && !w[i];
+}
+
+static uint32_t ide_color(const char *line, int col)
+{
+    static const char *const words[] =
+    {
+        "program", "start", "end", "main", "loop", "text", "beep", "window"
+    };
+    int quotes = 0;
+    int s = col;
+    int e = col;
+    int i;
+
+    for(i = 0; i < col; i++)
+        quotes += line[i] == '"';
+
+    if((quotes & 1) || line[col] == '"')
+        return IDE_STR;
+
+    if(line[col] >= '0' && line[col] <= '9')
+        return IDE_NUM;
+
+    if(!is_letter(line[col]))
+        return IDE_TEXT;
+
+    while(s > 0 && is_letter(line[s - 1]))
+        s--;
+
+    while(e < MAX_COLS && is_letter(line[e]))
+        e++;
+
+    for(i = 0; i < 8; i++)
+        if(word_is(line + s, e - s, words[i]))
+            return IDE_PURPLE;
+
+    return IDE_TEXT;
+}
+
+static void ide_new(void)
+{
+    static const char starter[] =
+        "program start\nmain():\n    window(\"Hello\")\n"
+        "    text(\"Hello, turbOS!\")\n    beep(440,200)\n"
+        "loop end\nprogram end\n";
+    char name[] = "new1.tix";
+    vfs_node_t *file;
+    int n;
+
+    while(vfs_find(fm_dir, name) && name[3] < '9')
+        name[3]++;
+
+    file = vfs_find(fm_dir, name) ? 0 : vfs_create_file(fm_dir, name);
+
+    if(!file)
+    {
+        terminal_print("ide: cannot create a new file");
+        return;
+    }
+
+    for(n = 0; starter[n]; n++)
+        file->data[n] = starter[n];
+
+    file->size = (unsigned int)n;
+    vfs_write(file);
+    editor_open_file(file);
+}
+
 static void ide_draw(int x, int y, int w, int h)
 {
+    editor_color = ide_color;
     editor_draw(x, y, w, h - IDE_CON_H);
+    editor_color = 0;
     ide_button(x + 280, y + 6, "Build", IDE_BTN, IDE_TEXT);
     ide_button(x + 368, y + 6, "Run", IDE_PURPLE, APP_WHITE);
-    gfx_draw_text(x + w - 138, y + 11, "Turbix IDE", IDE_TEXT);
+    ide_button(x + 456, y + 6, "New", IDE_BTN, IDE_TEXT);
     ide_icon(x + w - 40, y + 5, 28);
     ide_console(x, y + h - IDE_CON_H, w);
 }
 
+static int ide_hit(int mx, int my, int x, int y)
+{
+    return mx >= x && mx < x + IDE_BTN_W && my >= y && my < y + IDE_BTN_H;
+}
+
 static void ide_mouse(int x, int y, int w, int h, int mx, int my)
 {
-    int row = my >= y + 6 && my < y + 6 + IDE_BTN_H;
-
     if(my >= y + h - IDE_CON_H)
         return;
 
-    if(row && mx >= x + 280 && mx < x + 280 + IDE_BTN_W)
+    if(ide_hit(mx, my, x + 280, y + 6))
         ide_build();
-    else if(row && mx >= x + 368 && mx < x + 368 + IDE_BTN_W && ide_build())
-        ide_exec("run ", ide_tex);
-    else if(!row || mx < x + 280 || mx >= x + 368 + IDE_BTN_W)
+    else if(ide_hit(mx, my, x + 368, y + 6))
+    {
+        if(ide_build())
+            ide_exec("run ", ide_tex);
+    }
+    else if(ide_hit(mx, my, x + 456, y + 6))
+        ide_new();
+    else
         editor_mouse(x, y, w, h - IDE_CON_H, mx, my);
 }
 
