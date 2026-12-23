@@ -5,7 +5,6 @@
 #define TEX_OP_HALT 0x00
 #define TEX_OP_TEXT 0x01
 #define TEX_OP_BEEP 0x02
-#define TEX_OP_WINDOW 0x03
 
 static int string_equal(const char *a, const char *b)
 {
@@ -53,11 +52,9 @@ static void write_u32(
 static int emit_text(
     char *output,
     unsigned int *offset,
-    const char *line,
-    unsigned int skip,
-    char op)
+    const char *line)
 {
-    const char *start = line + skip;
+    const char *start = line + 6;
     const char *end = start;
     unsigned int length;
 
@@ -72,7 +69,7 @@ static int emit_text(
     if(*offset + 5 + length > VFS_NODE_DATA)
         return 0;
 
-    output[(*offset)++] = op;
+    output[(*offset)++] = TEX_OP_TEXT;
 
     write_u32(
         output,
@@ -94,7 +91,7 @@ static int parse_beep(
     unsigned int b = 0;
     int state = 0;
 
-    line += 4;
+    line += 5;
 
     if(*line != '(')
         return 0;
@@ -240,22 +237,7 @@ int turbix_compile(
                 if(!emit_text(
                         output->data,
                         &offset,
-                        text,
-                        6,
-                        TEX_OP_TEXT))
-                    return 0;
-
-                continue;
-            }
-
-            if(starts_with(text, "window(\""))
-            {
-                if(!emit_text(
-                        output->data,
-                        &offset,
-                        text,
-                        8,
-                        TEX_OP_WINDOW))
+                        text))
                     return 0;
 
                 continue;

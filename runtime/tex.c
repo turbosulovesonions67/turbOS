@@ -2,13 +2,11 @@
 #include "../fs/vfs.h"
 #include "../drivers/speaker.h"
 #include "../apps/terminal.h"
-#include "../apps/program.h"
 #include "tex.h"
 
 #define TEX_OP_HALT 0x00
 #define TEX_OP_TEXT 0x01
 #define TEX_OP_BEEP 0x02
-#define TEX_OP_WINDOW 0x03
 
 static unsigned int read_u32(const unsigned char *data, unsigned int *offset, unsigned int size)
 {
@@ -61,22 +59,18 @@ int tex_execute(vfs_node_t *node)
         return 0;
     }
 
-    program_active = 0;
-
     while(offset < node->size)
     {
         unsigned int length;
         unsigned int frequency;
         unsigned int milliseconds;
-        unsigned char op = data[offset++];
 
-        switch(op)
+        switch(data[offset++])
         {
             case TEX_OP_HALT:
                 return 1;
 
             case TEX_OP_TEXT:
-            case TEX_OP_WINDOW:
                 length = read_u32(data, &offset, node->size);
 
                 if(offset > node->size || length > node->size - offset)
@@ -96,13 +90,7 @@ int tex_execute(vfs_node_t *node)
                         text[i] = (char)data[offset + i];
 
                     text[n] = 0;
-
-                    if(op == TEX_OP_WINDOW)
-                        program_open(text);
-                    else if(program_active)
-                        program_print(text);
-                    else
-                        terminal_print(text);
+                    terminal_print(text);
                 }
 
                 offset += length;

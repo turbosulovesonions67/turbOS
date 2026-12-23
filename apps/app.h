@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define APP_COUNT 7
+#define APP_COUNT 5
 
 #define APP_TICK_VISIBLE 0   
 #define APP_TICK_FOCUS   1 

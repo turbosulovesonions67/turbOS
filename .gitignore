@@ -1,13 +1,5 @@
-turbOS-disk.img
-qemu-usb-test.img
 *.o
-kernel.bin
-turbOS.iso
-isodir/
-disk-root/
-*.img
+*.bin
 *.iso
-*.o
-kernel.bin
+*.img
 isodir/
-disk-root/

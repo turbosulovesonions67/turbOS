@@ -20,7 +20,7 @@
 #define CLOCK_W       104
 #define SHOW_W        6
 #define MENU_W        320
-#define MENU_H        (MENU_HEAD + MENU_ITEM_H * APP_COUNT + 64)
+#define MENU_H        344
 #define MENU_RAIL     48
 #define MENU_HEAD     40
 #define MENU_ITEM_H   48
@@ -906,8 +906,7 @@ static void system_console(void)
 }
 static void global_key(int key)
 {
-    if((focus == SCREEN_EDITOR || focus == SCREEN_IDE) &&
-       (key == 's' || key == 'S'))
+    if(focus == SCREEN_EDITOR && (key == 's' || key == 'S'))
     {
         editor_save();
         return;
